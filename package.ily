@@ -1,11 +1,13 @@
 \version "2.24.4"
 #(use-modules (srfi srfi-64))
 
+#(define-public early-module-version:testing "0.0.0")
+
 %{
 %
 %   Simple test runner from Guile 3 SFRI-64.
 %
-%   RATIONALE: LilyPond 2.24.4 still uses Guile 2.2
+%   RATIONALE: LilyPond 2.24.4 seems to use Guile 2.2
 %   which contains a BROKEN 'test-runner-simple'
 %   that I (currently) intend to use.
 %
@@ -133,7 +135,7 @@ standard output port."
 % Setting the test runner to our early's.
 % %}
 
-#(define-syntax-rule (testing name body ...)
+#(define-syntax-rule-public (testing name body ...)
   (begin
    (test-begin name)
     (let () body ...)
