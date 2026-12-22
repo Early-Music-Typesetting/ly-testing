@@ -106,22 +106,6 @@
         (maybe-print-prop 'actual-error   #t))))
 )
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 %{
 %   Define test runner
 %   (currently based on test-runner-simple).
