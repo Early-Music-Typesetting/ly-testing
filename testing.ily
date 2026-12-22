@@ -1,47 +1,57 @@
 \version "2.24.4"
+\include "ly-project-manager/publish.ily"
+
 #(use-modules (srfi srfi-64))
 
+#(define-public ly-module-version:testing "0.0.0")
+
 %{
 %
-%   Simple test runner from Guile 3 SFRI-64.
-%
-%   RATIONALE: LilyPond 2.24.4 still uses Guile 2.2
-%   which contains a BROKEN 'test-runner-simple'
-%   that I (currently) intend to use.
-%
-%   When transition to Guile 3 occurs with LilyPond:
-    % * use native 'test-runner-simple' methods and delete their definitions here,
-%   * Leave 'test-runner-simple-guile3-customized' as is but remove '-guile3-'.
+%   Simple test runner based on Guile 3 SFRI-64.
 %
 % %}
 
-#(define (early:testing-run bool)
+#(define (testing:run bool)
   (test-runner-factory
    (if bool
-    (lambda () (early:test-runner)) ;; Defined below.
+    (lambda () (testing:runner)) ;; Defined below.
     (lambda () (test-runner-null)))))
 
-#(early:testing-run #t)
+#(testing:run #t)
 
 %{
 %
-% Definitions copied from Guile 3's distribution of SRFI-64.
+%   Utilities
 %
 % %}
 
-#(define (test-on-bad-count-simple-guile3 runner actual-count expected-count)
+#(define* (testing:msg #:rest strings)
+  (display (string-concatenate (append '("\n┌💠─💠─💠─\n") strings '("\n└💠─💠─💠─\n")))))
+
+#(define* (testing:err #:rest strings)
+  (ly:error (string-concatenate (append '("\n┌💠─🥀─💠─\n") strings '("\n└💠─🥀─💠─\n")))))
+
+#(define* (testing:warn #:rest strings)
+  (ly:warning (string-concatenate (append '("\n┌💠─💥─💠─\n") strings '("\n└💠─💥─💠─\n")))))
+
+%{
+%
+% Definitions for SRFI-64 callbacks.
+%
+% %}
+
+#(define (testing:on-bad-count-simple runner actual-count expected-count)
   "Log the discrepancy between expected and actual test counts."
-  (format #t "*** Expected to run ~a tests, but ~a was executed. ***~%"
-          expected-count actual-count))
+  (testing:warn "Expected to run " expected-count " tests, but " expected-count actual-count " was executed."))
 
-#(define (test-on-bad-end-name-simple-guile3 runner begin-name end-name)
+#(define (testing:on-bad-end-name-simple runner begin-name end-name)
   "Log the discrepancy between the -begin and -end suite names."
-  (format #t "*** Suite name mismatch: test-begin (~a) != test-end (~a) ***~%"
-          begin-name end-name))
+  (testing:err "Suite name mismatch: test-begin (" begin-name ") =/= test-end (" end-name ")."))
 
-#(define (test-on-final-simple-guile3 runner)
+#(define (testing:on-final-simple runner)
   "Display summary of the test suite."
-  (display "*** Test suite finished. ***\n")
+  ;; TO DO: elaborate!
+  (testing:msg "Test suite finished.")
   (for-each (λ (x)
               (let ((count ((cdr x) runner)))
                 (when (> count 0)
@@ -52,22 +62,20 @@
               ("unexpected failures" . ,test-runner-fail-count)
               ("skips              " . ,test-runner-skip-count))))
 
-#(define (test-on-group-begin-simple-guile3 runner suite-name count)
+#(define (testing:on-group-begin-simple runner suite-name count)
   "Log that the group is beginning."
-  (format #t "*** Entering test group: ~a~@[ (# of tests: ~a) ~] ***~%"
-          suite-name count))
+  (testing:msg "Entering test group: *" suite-name "* (" count "):"))
 
-#(define (test-on-group-end-simple-guile3 runner)
+#(define (testing:on-group-end-simple runner)
   "Log that the group is ending."
   ;; There is no portable way to get the test group name.
-  (format #t "*** Leaving test group: ~a ***~%"
-          (car (test-runner-group-stack runner))))
+  (testing:msg "Leaving test group: " (car (test-runner-group-stack runner))))
 
-#(define (test-on-test-begin-simple-guile3 runner)
-  "Do nothing."
+#(define (testing:on-test-begin-simple runner)
+  "Do nothing." ; ???
   #f)
 
-#(define (test-on-test-end-simple-guile3 runner)
+#(define (testing:on-test-end-simple runner)
   "Log that test is done."
   (define (maybe-print-prop prop pretty?)
     (let* ((val (test-result-ref runner prop))
@@ -95,10 +103,27 @@
         (maybe-print-prop 'expected-value #f)
         (maybe-print-prop 'expected-error #t)
         (maybe-print-prop 'actual-value   #f)
-        (maybe-print-prop 'actual-error   #t)))))
+        (maybe-print-prop 'actual-error   #t))))
+)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 %{
-%   Define early's test runner
+%   Define test runner
 %   (currently based on test-runner-simple).
 %
 %   TO DO:
@@ -108,32 +133,32 @@
 %       * nested tests have deeper intendation.
 %   – remove redundant code (after update to Guile 3)
 % %}
-#(define (early:test-runner)
+#(define (testing:runner)
   "Creates a new simple test-runner, that prints errors and a summary on the
 standard output port."
   (let ((r (test-runner-simple)))
     (test-runner-reset r)
 
-    (test-runner-on-bad-count!    r test-on-bad-count-simple-guile3)
-    (test-runner-on-bad-end-name! r test-on-bad-end-name-simple-guile3)
-    (test-runner-on-final!        r test-on-final-simple-guile3)
+    (test-runner-on-bad-count!    r testing:on-bad-count-simple)
+    (test-runner-on-bad-end-name! r testing:on-bad-end-name-simple)
+    (test-runner-on-final!        r testing:on-final-simple)
     (test-runner-on-group-begin!  r
      (lambda (runner suite-name count)
       (newline)
-      (test-on-group-begin-simple-guile3 runner suite-name count)
+      (testing:on-group-begin-simple runner suite-name count)
      ))
-    (test-runner-on-group-end!    r test-on-group-end-simple-guile3)
-    (test-runner-on-test-begin!   r test-on-test-begin-simple-guile3)
-    (test-runner-on-test-end!     r test-on-test-end-simple-guile3)
+    (test-runner-on-group-end!    r testing:on-group-end-simple)
+    (test-runner-on-test-begin!   r testing:on-test-begin-simple)
+    (test-runner-on-test-end!     r testing:on-test-end-simple)
 
     ;(test-runner-run-list!        r (make-parameter #f))
     r))
 
 %{
-% Setting the test runner to our early's.
-% %}
+% Setting the test runner to ours
+%}
 
-#(define-syntax-rule (testing name body ...)
+#(define-syntax-rule-public (testing name body ...)
   (begin
    (test-begin name)
     (let () body ...)
