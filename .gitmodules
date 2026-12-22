@@ -1,0 +1,3 @@
+[submodule "ly-project-manager"]
+	path = ly-project-manager
+	url = https://github.com/Early-Music-Typesetting/ly-project-manager.git
