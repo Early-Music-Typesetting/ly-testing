@@ -1,7 +1,7 @@
 \version "2.24.4"
 #(use-modules (srfi srfi-64))
 
-#(define-public early-module-version:testing "0.0.0")
+#(define-public ly-module-version:testing "0.0.0")
 
 %{
 %
@@ -12,18 +12,18 @@
 %   that I (currently) intend to use.
 %
 %   When transition to Guile 3 occurs with LilyPond:
-    % * use native 'test-runner-simple' methods and delete their definitions here,
+%   * use native 'test-runner-simple' methods and delete their definitions here,
 %   * Leave 'test-runner-simple-guile3-customized' as is but remove '-guile3-'.
 %
 % %}
 
-#(define (early:testing-run bool)
+#(define (testing:run bool)
   (test-runner-factory
    (if bool
-    (lambda () (early:test-runner)) ;; Defined below.
+    (lambda () (testing:runner)) ;; Defined below.
     (lambda () (test-runner-null)))))
 
-#(early:testing-run #t)
+#(testing:run #t)
 
 %{
 %
@@ -100,7 +100,7 @@
         (maybe-print-prop 'actual-error   #t)))))
 
 %{
-%   Define early's test runner
+%   Define test runner
 %   (currently based on test-runner-simple).
 %
 %   TO DO:
@@ -110,7 +110,7 @@
 %       * nested tests have deeper intendation.
 %   – remove redundant code (after update to Guile 3)
 % %}
-#(define (early:test-runner)
+#(define (testing:runner)
   "Creates a new simple test-runner, that prints errors and a summary on the
 standard output port."
   (let ((r (test-runner-simple)))
@@ -132,8 +132,8 @@ standard output port."
     r))
 
 %{
-% Setting the test runner to our early's.
-% %}
+% Setting the test runner to ours
+%}
 
 #(define-syntax-rule-public (testing name body ...)
   (begin
